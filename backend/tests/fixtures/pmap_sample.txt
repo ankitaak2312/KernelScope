@@ -1,0 +1,7 @@
+4839:   ./bin/deadlock
+Address           Kbytes     RSS   Dirty Mode  Mapping
+000055d0c8a00000       4       4       0 r---- deadlock
+000055d0c9c3a000     132       4       4 rw---   [ anon ]
+00007f2a1c400000     160     152       0 r---- libc.so.6
+---------------- ------- ------- -------
+total kB            8856     956      28

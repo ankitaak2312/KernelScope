@@ -1,0 +1,10 @@
+Name:	deadlock
+VmPeak:	    9000 kB
+VmSize:	    8856 kB
+VmRSS:	     956 kB
+RssAnon:	     200 kB
+RssFile:	     700 kB
+RssShmem:	      56 kB
+VmData:	     300 kB
+VmStk:	     132 kB
+VmSwap:	       0 kB
