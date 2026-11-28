@@ -56,3 +56,39 @@ dt {
 .error {
   color: #d33;
 }
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+.tabs button {
+  padding: 6px 14px;
+  cursor: pointer;
+  border: 1px solid #8884;
+  background: none;
+  color: inherit;
+}
+.tabs button.active {
+  background: #4a90e233;
+}
+.banner {
+  padding: 8px 12px;
+  margin-bottom: 1rem;
+  border-left: 4px solid #888;
+}
+.banner p {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+}
+.banner.suspicious {
+  border-color: #d33;
+  background: #d332;
+}
+.banner.normal {
+  border-color: #2a9d4b;
+  background: #2a9d4b22;
+}
+.maps-wrap {
+  max-height: 260px;
+  overflow: auto;
+}
