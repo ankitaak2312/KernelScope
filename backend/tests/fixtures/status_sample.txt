@@ -1,0 +1,7 @@
+Name:	my (weird) proc
+State:	S (sleeping)
+Pid:	1234
+PPid:	1
+Uid:	1000	1000	1000	1000
+VmRSS:	   10240 kB
+Threads:	3
