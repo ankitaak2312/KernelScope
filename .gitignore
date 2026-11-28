@@ -12,4 +12,5 @@ dist/
 *.db
 *.log
 .env
-strace_*.outexperiments/bin/
+strace_*.out
+experiments/bin/
