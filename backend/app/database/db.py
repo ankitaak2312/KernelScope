@@ -7,10 +7,10 @@ engine = create_engine(
 Session = sessionmaker(bind=engine)
 Base = declarative_base()
 
-
 class SampleRow(Base):
     __tablename__ = "samples"
     id = Column(Integer, primary_key=True)
+    investigation_id = Column(Integer, index=True)
     ts = Column(Float, index=True)
     pid = Column(Integer, index=True)
     source = Column(String)
