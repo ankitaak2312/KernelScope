@@ -1,0 +1,58 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+body {
+  margin: 0;
+  padding: 1rem 1.5rem;
+}
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+.table-wrap {
+  max-height: 75vh;
+  overflow: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+th, td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid #8884;
+}
+tbody tr {
+  cursor: pointer;
+}
+tbody tr:hover {
+  background: #8882;
+}
+tr.selected {
+  background: #4a90e233;
+}
+input {
+  padding: 6px 8px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0.5rem;
+}
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+}
+dt {
+  opacity: 0.7;
+}
+.error {
+  color: #d33;
+}
