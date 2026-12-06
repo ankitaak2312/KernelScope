@@ -7,4 +7,5 @@ gcc -O0 -o bin/memory_growth memory_growth/memory_growth.c
 gcc -O0 -o bin/memory_steady memory_steady/memory_steady.c
 gcc -O0 -pthread -o bin/deadlock deadlock/deadlock.c
 gcc -O0 -pthread -o bin/deadlock_free deadlock_free/deadlock_free.c
+gcc -O0 -pthread -o bin/threads_busy threads_busy/threads_busy.c
 echo "built in experiments/bin"
