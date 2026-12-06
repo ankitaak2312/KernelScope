@@ -2,10 +2,18 @@ import { useState } from "react";
 import ProcessTable from "../components/ProcessTable";
 import ProcessDetail from "../components/ProcessDetail";
 import MemoryTab from "./MemoryTab";
+import SyscallTab from "./SyscallTab";
+
+type Tab = "overview" | "memory" | "syscalls";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "overview", label: "Overview" },
+  { key: "memory", label: "Memory" },
+  { key: "syscalls", label: "System calls" },
+];
 
 export default function Explorer() {
   const [selected, setSelected] = useState<number | null>(null);
-  const [tab, setTab] = useState<"overview" | "memory">("overview");
+  const [tab, setTab] = useState<Tab>("overview");
 
   return (
     <div className="layout">
@@ -13,18 +21,19 @@ export default function Explorer() {
       {selected ? (
         <div>
           <div className="tabs">
-            <button className={tab === "overview" ? "active" : ""} onClick={() => setTab("overview")}>
-              Overview
-            </button>
-            <button className={tab === "memory" ? "active" : ""} onClick={() => setTab("memory")}>
-              Memory
-            </button>
+            {TABS.map((t) => (
+              <button
+                key={t.key}
+                className={tab === t.key ? "active" : ""}
+                onClick={() => setTab(t.key)}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
-          {tab === "overview" ? (
-            <ProcessDetail key={selected} pid={selected} />
-          ) : (
-            <MemoryTab key={selected} pid={selected} />
-          )}
+          {tab === "overview" && <ProcessDetail key={selected} pid={selected} />}
+          {tab === "memory" && <MemoryTab key={selected} pid={selected} />}
+          {tab === "syscalls" && <SyscallTab key={selected} pid={selected} />}
         </div>
       ) : (
         <p>select a process</p>

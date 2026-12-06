@@ -114,3 +114,98 @@ export async function getFindings(id: number): Promise<{ findings: Finding[] }> 
   const res = await axios.get(`http://${HOST}/api/investigations/${id}/findings`);
   return res.data;
 }
+export function errorText(e: unknown): string {
+  if (axios.isAxiosError(e)) {
+    return e.response?.data?.detail ?? e.message;
+  }
+  return String(e);
+}
+
+export interface CategoryRow {
+  count: number;
+  time: number;
+  failures: number;
+}
+
+export interface SyscallRow {
+  name: string;
+  category: string;
+  count: number;
+  total_time: number;
+  mean_time: number;
+  failures: number;
+  failure_rate: number;
+}
+
+export interface TraceSummary {
+  id: number;
+  pid: number;
+  running: boolean;
+  dropped: number;
+  error: string | null;
+  total_calls: number;
+  total_time: number;
+  by_category: Record<string, CategoryRow>;
+  by_syscall: SyscallRow[];
+}
+
+export interface FailureRow {
+  name: string;
+  errno: string;
+  target: string;
+  benign: boolean;
+  count: number;
+  example: string;
+}
+
+export interface RepeatedRow extends FailureRow {
+  total: number;
+  max_in_window: number;
+  window_s: number;
+}
+
+export interface TraceFailures {
+  failures: FailureRow[];
+  repeated: RepeatedRow[];
+}
+
+export interface TraceFile {
+  path: string;
+  ok: number;
+  failed: number;
+}
+
+export type TimelineRow = Record<string, number>;
+
+export async function startTrace(pid: number, seconds: number): Promise<number> {
+  const res = await axios.post(`http://${HOST}/api/syscalls/start`, null, {
+    params: { pid, seconds },
+  });
+  return res.data.id;
+}
+
+export async function stopTrace(id: number): Promise<void> {
+  await axios.post(`http://${HOST}/api/syscalls/${id}/stop`);
+}
+
+export async function getTraceSummary(id: number): Promise<TraceSummary> {
+  const res = await axios.get(`http://${HOST}/api/syscalls/${id}/summary`);
+  return res.data;
+}
+
+export async function getTraceTimeline(id: number): Promise<TimelineRow[]> {
+  const res = await axios.get(`http://${HOST}/api/syscalls/${id}/timeline`, {
+    params: { bucket: 1 },
+  });
+  return res.data;
+}
+
+export async function getTraceFailures(id: number): Promise<TraceFailures> {
+  const res = await axios.get(`http://${HOST}/api/syscalls/${id}/failures`);
+  return res.data;
+}
+
+export async function getTraceFiles(id: number): Promise<TraceFile[]> {
+  const res = await axios.get(`http://${HOST}/api/syscalls/${id}/files`);
+  return res.data;
+}
