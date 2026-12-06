@@ -58,27 +58,54 @@ def slowest(calls, n=10):
     ]
 
 
+# failures that almost every program triggers on its own
+BENIGN = [
+    ("access", "ENOENT", "/etc/ld.so.preload"),
+    ("openat", "ENOENT", "/usr/lib/locale"),
+    ("openat", "ENOENT", "/usr/share/locale"),
+    ("wait4", "ECHILD", ""),
+    ("ioctl", "ENOTTY", ""),
+    ("lseek", "ESPIPE", ""),
+]
+
+
+def fail_target(c):
+    # file path for path calls, empty otherwise
+    if c["name"] in PATH_CALLS:
+        m = QUOTED.search(c["args"])
+        if m:
+            return m.group(1)
+    return ""
+
+
+def is_benign(name, errno, target):
+    return any(name == n and errno == e and sub in target for n, e, sub in BENIGN)
+
+
 def failures(calls):
     out = {}
     for c in calls:
         if c["ok"]:
             continue
-        key = (c["name"], c["errno"])
-        row = out.setdefault(
-            key, {"name": c["name"], "errno": c["errno"], "count": 0, "example": c["args"][:80]}
-        )
+        target = fail_target(c)
+        key = (c["name"], c["errno"], target)
+        row = out.setdefault(key, {
+            "name": c["name"], "errno": c["errno"], "target": target,
+            "benign": is_benign(c["name"], c["errno"], target),
+            "count": 0, "example": c["args"][:80],
+        })
         row["count"] += 1
     return sorted(out.values(), key=lambda r: r["count"], reverse=True)
 
 
 def repeated_failures(calls, min_count=5, window=10.0):
-    # same syscall and errno failing at least min_count times inside the window
+    # same syscall, errno and target failing at least min_count times inside the window
     groups = {}
     for c in calls:
         if not c["ok"]:
-            groups.setdefault((c["name"], c["errno"]), []).append(c)
+            groups.setdefault((c["name"], c["errno"], fail_target(c)), []).append(c)
     found = []
-    for (name, errno), items in groups.items():
+    for (name, errno, target), items in groups.items():
         items.sort(key=lambda c: c["ts"])
         best, j = 0, 0
         for i in range(len(items)):
@@ -87,13 +114,13 @@ def repeated_failures(calls, min_count=5, window=10.0):
             best = max(best, i - j + 1)
         if best >= min_count:
             found.append({
-                "name": name, "errno": errno, "total": len(items),
-                "max_in_window": best, "window_s": window,
+                "name": name, "errno": errno, "target": target,
+                "benign": is_benign(name, errno, target),
+                "total": len(items), "max_in_window": best, "window_s": window,
                 "first_ts": items[0]["ts"], "last_ts": items[-1]["ts"],
                 "example": items[0]["args"][:80],
             })
     return sorted(found, key=lambda r: r["total"], reverse=True)
-
 
 def files_accessed(calls):
     out = {}

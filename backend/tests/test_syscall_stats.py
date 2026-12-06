@@ -107,3 +107,38 @@ def test_summarize_ignores_non_calls():
     s = summarize(items)
     assert s["total_calls"] == 15
     assert s["files"][0]["path"] == "/nonexistent"
+
+def test_failures_split_by_path():
+    calls = [
+        call(1.0, "openat", 'AT_FDCWD, "/a/missing", O_RDONLY', ok=False, errno="ENOENT"),
+        call(1.1, "openat", 'AT_FDCWD, "/b/missing", O_RDONLY', ok=False, errno="ENOENT"),
+        call(1.2, "openat", 'AT_FDCWD, "/b/missing", O_RDONLY', ok=False, errno="ENOENT"),
+    ]
+    f = failures(calls)
+    assert len(f) == 2
+    assert f[0]["target"] == "/b/missing"
+    assert f[0]["count"] == 2
+
+
+def test_benign_failures_flagged():
+    calls = [
+        call(1.0, "access", '"/etc/ld.so.preload", R_OK', ok=False, errno="ENOENT"),
+        call(1.1, "wait4", "-1, NULL, WNOHANG, NULL", ok=False, errno="ECHILD"),
+        call(1.2, "openat", 'AT_FDCWD, "/data/config.ini", O_RDONLY', ok=False, errno="ENOENT"),
+    ]
+    flags = {f["target"] or f["name"]: f["benign"] for f in failures(calls)}
+    assert flags["/etc/ld.so.preload"] is True
+    assert flags["wait4"] is True
+    assert flags["/data/config.ini"] is False
+
+
+def test_repeated_failures_keep_paths_apart():
+    calls = [
+        call(i * 0.1, "openat", f'AT_FDCWD, "/p{i % 2}", O_RDONLY', ok=False, errno="ENOENT")
+        for i in range(8)
+    ]
+    r = repeated_failures(calls, min_count=5, window=10)
+    assert r == []
+    r = repeated_failures(calls, min_count=4, window=10)
+    assert len(r) == 2
+    assert {x["target"] for x in r} == {"/p0", "/p1"}
