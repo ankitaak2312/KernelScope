@@ -1,0 +1,7 @@
+1001 1795898422.100000 futex(0x7f0000001000, FUTEX_WAIT_PRIVATE, 0, NULL <unfinished ...>
+1002 1795898422.100500 write(1, "hi\n", 3) = 3 <0.000040>
+1001 1795898422.300000 <... futex resumed>) = 0 <0.200000>
+1002 1795898422.300100 openat(AT_FDCWD, "/nonexistent", O_RDONLY) = -1 ENOENT (No such file or directory) <0.000030>
+1002 1795898422.300200 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=1003, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+1002 1795898422.300300 exit_group(0) = ?
+1002 1795898422.300400 +++ exited with 0 +++
