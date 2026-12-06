@@ -1,36 +1,35 @@
-#include <pthread.h>
-#include <stdio.h>
-#include <unistd.h>
+#include "../lockwrap.h"
 
 pthread_mutex_t a = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t b = PTHREAD_MUTEX_INITIALIZER;
 
 void *t1(void *arg) {
-    pthread_mutex_lock(&a);
+    tracked_lock(&a, "A");
     printf("t1 has A\n");
     fflush(stdout);
     sleep(1);
-    pthread_mutex_lock(&b);  // waits for B, held by t2
+    tracked_lock(&b, "B");  // waits for B, held by t2
     printf("t1 has both\n");
-    pthread_mutex_unlock(&b);
-    pthread_mutex_unlock(&a);
+    tracked_unlock(&b, "B");
+    tracked_unlock(&a, "A");
     return NULL;
 }
 
 void *t2(void *arg) {
-    pthread_mutex_lock(&b);
+    tracked_lock(&b, "B");
     printf("t2 has B\n");
     fflush(stdout);
     sleep(1);
-    pthread_mutex_lock(&a);  // waits for A, held by t1
+    tracked_lock(&a, "A");  // waits for A, held by t1
     printf("t2 has both\n");
-    pthread_mutex_unlock(&a);
-    pthread_mutex_unlock(&b);
+    tracked_unlock(&a, "A");
+    tracked_unlock(&b, "B");
     return NULL;
 }
 
 int main(void) {
     pthread_t x, y;
+    lock_log_init();
     printf("deadlock pid %d\n", getpid());
     fflush(stdout);
     pthread_create(&x, NULL, t1, NULL);
