@@ -8,10 +8,10 @@ from app.services.clock import now
 
 
 class Sampler:
-    def __init__(self, pid, interval=1.0):
+    def __init__(self, pid, interval=1.0, collectors=None):
         self.pid = pid
         self.interval = interval
-        self.collectors = [ProcessCollector(), MemoryCollector()]
+        self.collectors = collectors or [ProcessCollector(), MemoryCollector()]
         self.stop_event = threading.Event()
         self.thread = None
         self.investigation_id = None
@@ -28,31 +28,42 @@ class Sampler:
         return self.investigation_id
 
     def _run(self):
-        while not self.stop_event.is_set():
-            try:
-                samples = []
-                for c in self.collectors:
-                    samples += c.collect(self.pid)
-            except ProcessNotFound:
-                self.error = "process exited"
-                break
-            except AccessDenied:
-                self.error = "insufficient permissions"
-                break
-            with Session() as s:
-                for smp in samples:
-                    s.add(SampleRow(
-                        investigation_id=self.investigation_id,
-                        ts=smp.timestamp,
-                        pid=smp.pid,
-                        source=smp.source,
-                        data_json=json.dumps(smp.data),
-                    ))
-                s.commit()
-            self.stop_event.wait(self.interval)
-        self._finish()
+        try:
+            while not self.stop_event.is_set():
+                try:
+                    samples = []
+                    for c in self.collectors:
+                        samples += c.collect(self.pid)
+                except ProcessNotFound:
+                    self.error = "process exited"
+                    break
+                except AccessDenied:
+                    self.error = "insufficient permissions"
+                    break
+                with Session() as s:
+                    for smp in samples:
+                        s.add(SampleRow(
+                            investigation_id=self.investigation_id,
+                            ts=smp.timestamp,
+                            pid=smp.pid,
+                            source=smp.source,
+                            data_json=json.dumps(smp.data),
+                        ))
+                    s.commit()
+                self.stop_event.wait(self.interval)
+        except Exception as e:
+            self.error = f"{type(e).__name__}: {e}"
+        finally:
+            self._finish()
 
     def _finish(self):
+        for c in self.collectors:
+            close = getattr(c, "close", None)
+            if close:
+                try:
+                    close()
+                except Exception:
+                    pass
         with Session() as s:
             inv = s.get(Investigation, self.investigation_id)
             inv.ended_at = now()

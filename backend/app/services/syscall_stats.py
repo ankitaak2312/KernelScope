@@ -160,3 +160,26 @@ def summarize(items, top=10):
         "repeated_failures": repeated_failures(calls),
         "files": files_accessed(calls),
     }
+def aggregate_interval(calls, top=10):
+    # small summary of the calls seen in one sampling interval
+    cats, memory, fails = {}, {}, {}
+    for c in calls:
+        cat = categorize(c["name"])
+        cats[cat] = cats.get(cat, 0) + 1
+        if cat == "memory":
+            memory[c["name"]] = memory.get(c["name"], 0) + 1
+        if not c["ok"]:
+            target = fail_target(c)
+            row = fails.setdefault((c["name"], c["errno"], target), {
+                "name": c["name"], "errno": c["errno"], "target": target,
+                "benign": is_benign(c["name"], c["errno"], target), "count": 0,
+            })
+            row["count"] += 1
+    ranked = sorted(fails.values(), key=lambda r: r["count"], reverse=True)
+    return {
+        "total": len(calls),
+        "by_category": cats,
+        "memory_calls": memory,
+        "failed": sum(r["count"] for r in fails.values()),
+        "failures": ranked[:top],
+    }

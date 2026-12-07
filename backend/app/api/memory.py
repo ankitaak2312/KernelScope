@@ -1,5 +1,5 @@
 import asyncio
-
+import os
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 
 from app.analyzers.anomalies import detect_memory_growth
@@ -7,6 +7,7 @@ from app.collectors.memory import MemoryCollector, run_pmap
 from app.collectors.process import AccessDenied, ProcessNotFound
 from app.database.db import Investigation, Session
 from app.services import registry
+from app.services.investigation import build_collectors
 from app.services.clock import now
 from app.services.history import memory_history, memory_points
 
@@ -57,9 +58,24 @@ async def memory_stream(ws: WebSocket, pid: int):
 
 
 @router.post("/api/investigations/start")
-def start_investigation(pid: int):
+def start_investigation(
+    pid: int,
+    full: bool = False,
+    syscalls: bool = False,
+    lock_log: str | None = None,
+    interval: float = 1.0,
+):
+    if not 0.2 <= interval <= 10:
+        raise HTTPException(400, "interval must be between 0.2 and 10 seconds")
+    if lock_log is not None:
+        real = os.path.realpath(lock_log)
+        if not real.startswith("/tmp/"):
+            raise HTTPException(400, "lock_log must be a file under /tmp")
+        lock_log = real
     guard(mem.read, pid)  # fails early if pid is missing or denied
-    return {"id": registry.start(pid), "pid": pid}
+    collectors = build_collectors(full or syscalls, syscalls, lock_log)
+    return {"id": registry.start(pid, interval, collectors), "pid": pid,
+            "full": collectors is not None}
 
 
 @router.post("/api/investigations/{inv_id}/stop")
