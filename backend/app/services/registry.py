@@ -3,8 +3,8 @@ from app.services.sampler import Sampler
 active = {}
 
 
-def start(pid, interval=1.0):
-    s = Sampler(pid, interval)
+def start(pid, interval=1.0, collectors=None):
+    s = Sampler(pid, interval, collectors)
     inv_id = s.start()
     active[inv_id] = s
     return inv_id

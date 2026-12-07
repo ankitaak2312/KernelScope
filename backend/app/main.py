@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import memory, processes, syscalls, threads
+from app.api import investigations, memory, processes, syscalls, threads
 from app.database.db import init_db
 from app.services import registry, syscall_session, thread_watch
 
@@ -31,6 +31,7 @@ app.include_router(processes.router)
 app.include_router(memory.router)
 app.include_router(syscalls.router)
 app.include_router(threads.router)
+app.include_router(investigations.router)
 
 
 @app.get("/api/health")

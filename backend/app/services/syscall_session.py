@@ -77,7 +77,10 @@ class SyscallSession:
     def snapshot(self):
         with self.lock:
             return list(self.calls)
-
+            
+    def calls_from(self, index):
+        with self.lock:
+            return self.calls[index:]
 
 def start_session(pid, seconds=30.0):
     global _next_id
