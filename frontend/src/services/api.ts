@@ -325,3 +325,102 @@ export async function getStacks(pid: number): Promise<StacksResult> {
   const res = await axios.post(`http://${HOST}/api/processes/${pid}/stacks`);
   return res.data;
 }
+
+// ---- investigation engine (stage 5) ----
+
+export interface EngineFinding {
+  type: string; // cpu_spike, memory_growth, repeated_failures, deadlock
+  confidence: string; // confirmed or suspected
+  start_ts: number;
+  end_ts: number;
+  summary: string;
+  evidence: Record<string, unknown>;
+  severity: string; // info, low, medium, high, critical
+  severity_reason: string;
+  suggestions: string[];
+  rule: string;
+  explanation: string;
+}
+
+export interface RunInfo {
+  id: number;
+  pid: number;
+  started_at: number;
+  ended_at: number | null;
+  last_sample_at: number;
+  duration_s: number;
+  running: boolean;
+  samples: Record<string, number>;
+}
+
+export interface Analysis {
+  run: RunInfo;
+  notes: string[];
+  findings: EngineFinding[];
+}
+
+export interface InvPoint {
+  t: number; // seconds since the investigation started
+  cpu: number | null;
+  rss_mb: number | null;
+  syscalls_per_s: number;
+  memory_calls_per_s: number;
+  failed_per_s: number;
+  blocked_threads: number;
+  deadlock: string;
+}
+
+export interface FindingMark {
+  type: string;
+  severity: string;
+  confidence: string;
+  start: number;
+  end: number;
+}
+
+export interface InvTimeline {
+  bucket: number;
+  has_syscalls: boolean;
+  points: InvPoint[];
+  findings: FindingMark[];
+}
+
+export interface InvOptions {
+  syscalls: boolean;
+  lockLog: string;
+  interval: number | null; // null lets the backend pick its default
+}
+
+export async function startFullInvestigation(pid: number, opts: InvOptions): Promise<number> {
+  const res = await axios.post(`http://${HOST}/api/investigations/start`, null, {
+    params: {
+      pid,
+      full: true,
+      syscalls: opts.syscalls,
+      lock_log: opts.lockLog || undefined,
+      interval: opts.interval ?? undefined,
+    },
+  });
+  return res.data.id;
+}
+
+export async function getAnalysis(id: number): Promise<Analysis> {
+  const res = await axios.get(`http://${HOST}/api/investigations/${id}/analysis`);
+  return res.data;
+}
+
+export async function getInvTimeline(id: number): Promise<InvTimeline> {
+  const res = await axios.get(`http://${HOST}/api/investigations/${id}/timeline`, {
+    params: { bucket: 1 },
+  });
+  return res.data;
+}
+
+export async function getReport(id: number, format: "markdown" | "json"): Promise<string> {
+  const res = await axios.get(`http://${HOST}/api/investigations/${id}/report`, {
+    params: { format },
+    responseType: "text",
+    transformResponse: (d) => d, // keep the raw text, even for json
+  });
+  return res.data;
+}

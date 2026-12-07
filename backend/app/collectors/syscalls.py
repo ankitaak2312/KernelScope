@@ -35,14 +35,18 @@ class StraceRunner:
         else:
             args += list(command)
             self.launched = True
-        with open(self.err_path, "w") as err:
-            self.proc = subprocess.Popen(
-                args,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=err,
-                start_new_session=True,
-            )
+        try:
+            with open(self.err_path, "w") as err:
+                self.proc = subprocess.Popen(
+                    args,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=err,
+                    start_new_session=True,
+                )
+        except FileNotFoundError:
+            self.cleanup()
+            raise TraceError("strace is not installed (sudo apt install strace)")
         time.sleep(0.3)
         code = self.proc.poll()
         if code not in (None, 0):

@@ -11,6 +11,14 @@ STATUS_KEYS = {
 }
 
 
+def is_zombie(status_text):
+    # "State:\tZ (zombie)": the process has exited and only waits to be reaped
+    for line in status_text.splitlines():
+        if line.startswith("State:"):
+            return line.split()[1:2] == ["Z"]
+    return False
+
+
 def parse_mem_status(text):
     out = {}
     for line in text.splitlines():
@@ -91,7 +99,12 @@ class MemoryCollector(Collector):
     source = "memory"
 
     def read(self, pid):
-        status = parse_mem_status(read_text(pid, "status"))
+        text = read_text(pid, "status")
+        if is_zombie(text):
+            raise ProcessNotFound(pid)  # exited: its memory is already gone
+        status = parse_mem_status(text)
+        for key in STATUS_KEYS.values():
+            status.setdefault(key, 0)  # kernel threads have no user memory lines
         maps = parse_maps(read_text(pid, "maps"))
         return {
             "pid": pid,

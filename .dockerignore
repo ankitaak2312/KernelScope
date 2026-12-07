@@ -1,0 +1,12 @@
+# keep host builds and local data out of the image build context
+.git
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+frontend/dist
+experiments/bin
+*.db
+*.log
+strace_*.out
+.env

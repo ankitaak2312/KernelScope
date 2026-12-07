@@ -74,24 +74,40 @@ def wait_for(session, count):
     raise AssertionError("session did not read the lines")
 
 
+def collect_until(c, total):
+    # collects until `total` calls were handed over (the pump runs in a thread,
+    # so they can arrive in one interval or spread over several)
+    import time
+    seen, mem = 0, {}
+    for _ in range(50):
+        last = c.collect(1)[-1]
+        assert last.source == "syscall"
+        seen += last.data["total"]
+        for k, v in last.data["memory_calls"].items():
+            mem[k] = mem.get(k, 0) + v
+        if seen >= total:
+            return seen, mem
+        time.sleep(0.1)
+    raise AssertionError(f"only {seen} of {total} calls arrived")
+
+
 def test_collector_reports_only_new_calls():
     FakeRunner.lines = [
         '1 1000.000000 mmap(NULL, 4096, PROT_READ, MAP_PRIVATE, 3, 0) = 0x7f00 <0.000010>',
         '1 1000.100000 brk(NULL) = 0x5500 <0.000010>',
     ]
     c = SyscallCollector()
-    first = c.collect(1)
-    wait_for(c.session, 2)
-    second = c.collect(1)
+    seen, _ = collect_until(c, 2)
+    session = c.session
+    assert seen == 2
     FakeRunner.lines.append('1 1001.000000 mmap(NULL, 4096, PROT_READ, MAP_PRIVATE, 3, 0) = 0x7f01 <0.000010>')
-    wait_for(c.session, 3)
-    third = c.collect(1)
+    seen, mem = collect_until(c, 1)
+    assert seen == 1  # only the new call, the first two are not counted again
+    assert mem == {"mmap": 1}
+    assert session.snapshot() == []  # handed-over calls are not kept
     c.close()
-    assert first[-1].source == "syscall"
-    assert first[-1].data["total"] + second[-1].data["total"] == 2
-    assert third[-1].data["total"] == 1
-    assert third[-1].data["memory_calls"] == {"mmap": 1}
-    assert c.session.running is False
+    assert session.running is False
+    assert ss.sessions == {}  # the finished session is released
 
 
 def test_collector_records_a_note_when_tracing_is_denied():
@@ -113,3 +129,21 @@ def test_collector_notes_when_another_trace_is_running():
         assert "already running" in out[0].data["text"]
     finally:
         other.stop()
+
+
+def test_missing_strace_becomes_a_note_not_a_crash(monkeypatch, tmp_path):
+    # an empty PATH hides strace; the investigation must go on without syscalls
+    import pytest
+    from app.collectors.syscalls import StraceRunner, TraceError
+
+    monkeypatch.setattr(ss, "runner_factory", StraceRunner)  # the real runner
+    monkeypatch.setenv("PATH", str(tmp_path))
+    with pytest.raises(TraceError, match="not installed"):
+        StraceRunner().start(pid=1)
+
+    c = SyscallCollector()
+    out = c.collect(1)
+    assert [s.source for s in out] == ["note"]
+    assert "not installed" in out[0].data["text"]
+    assert c.collect(1) == []  # later samples just carry no syscall data
+    c.close()

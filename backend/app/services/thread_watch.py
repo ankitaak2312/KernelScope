@@ -5,6 +5,7 @@ from app.analyzers.deadlocks import LockTracker, analyze
 from app.collectors.process import ProcessNotFound
 from app.collectors.threads import ThreadCollector
 from app.services.clock import now
+from app.services.sampler import DEFAULT_INTERVAL
 
 MAX_SNAPSHOTS = 900
 MAX_WATCHES = 3
@@ -19,7 +20,7 @@ class TooMany(Exception):
 
 
 class ThreadWatch:
-    def __init__(self, pid, interval=1.0, lock_log=None):
+    def __init__(self, pid, interval=DEFAULT_INTERVAL, lock_log=None):
         self.pid = pid
         self.interval = interval
         self.collector = ThreadCollector()
@@ -78,7 +79,7 @@ class ThreadWatch:
             return [s for s in self.history if s["ts"] > since]
 
 
-def start_watch(pid, interval=1.0, lock_log=None):
+def start_watch(pid, interval=DEFAULT_INTERVAL, lock_log=None):
     global _next_id
     with _lock:
         if sum(1 for w in watches.values() if w.running) >= MAX_WATCHES:

@@ -82,6 +82,14 @@ class SyscallSession:
         with self.lock:
             return self.calls[index:]
 
+    def drain(self):
+        # hands over the calls parsed so far and forgets them. Investigations
+        # store only per-interval summaries, so keeping every raw call would
+        # just grow memory and hit MAX_ITEMS on a busy target.
+        with self.lock:
+            out, self.calls = self.calls, []
+            return out
+
 def start_session(pid, seconds=30.0):
     global _next_id
     with _lock:
@@ -97,6 +105,10 @@ def start_session(pid, seconds=30.0):
 
 def get_session(sid):
     return sessions.get(sid)
+
+
+def forget(sid):
+    sessions.pop(sid, None)
 
 
 def stop_all():

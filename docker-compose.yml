@@ -1,0 +1,45 @@
+# KernelScope with Docker:
+#   docker compose up --build -d
+#   dashboard: http://localhost:5173   backend: http://localhost:8000/docs
+#
+# The backend sees only processes inside its own container, so run the
+# experiments there (-d keeps them running in the background):
+#   docker compose exec -d backend cpu_hog
+#   docker compose exec -d backend memory_growth
+#   docker compose exec -d -e KS_LOCKLOG=/tmp/dl.log backend deadlock
+# then search for them by name in the dashboard. Stop them with:
+#   docker compose exec backend pkill -f -e 'cpu_hog|memory_growth|memory_steady|deadlock|threads_busy'
+
+services:
+  backend:
+    build:
+      context: .
+      target: backend
+    image: kernelscope-backend
+    # localhost only: this API can attach strace to processes, so keep it off the network
+    ports:
+      - "127.0.0.1:8000:8000"
+    # strace -p (attach) and gdb use ptrace. With this capability they work in the
+    # container whatever the host's /proc/sys/kernel/yama/ptrace_scope says.
+    cap_add:
+      - SYS_PTRACE
+    volumes:
+      - kernelscope-data:/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      target: frontend
+    image: kernelscope-frontend
+    # the dashboard calls the API at localhost:8000, and the backend allows the
+    # origin http://localhost:5173, so the dashboard is published on 5173
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  kernelscope-data:
