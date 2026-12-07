@@ -98,7 +98,7 @@ def history(inv_id: int, since: float = 0.0):
     return memory_history(inv_id, since)
 
 
-@router.get("/api/investigations/{inv_id}/findings")
+@router.get("/api/investigations/{inv_id}/memory/findings")
 def findings(inv_id: int):
     check_investigation(inv_id)
     result = detect_memory_growth(memory_points(inv_id))

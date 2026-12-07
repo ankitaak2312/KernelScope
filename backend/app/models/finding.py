@@ -11,4 +11,7 @@ class Finding(BaseModel):
     summary: str
     evidence: dict[str, Any] = Field(default_factory=dict)
     severity: str = "info"
+    severity_reason: str = ""
     suggestions: list[str] = Field(default_factory=list)
+    rule: str = ""         # correlation rule that explained this finding, if any
+    explanation: str = ""  # what that rule concluded
