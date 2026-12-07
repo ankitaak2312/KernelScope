@@ -3,12 +3,14 @@ import ProcessTable from "../components/ProcessTable";
 import ProcessDetail from "../components/ProcessDetail";
 import MemoryTab from "./MemoryTab";
 import SyscallTab from "./SyscallTab";
+import ConcurrencyTab from "./ConcurrencyTab";
 
-type Tab = "overview" | "memory" | "syscalls";
+type Tab = "overview" | "memory" | "syscalls" | "threads";
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: "Overview" },
   { key: "memory", label: "Memory" },
   { key: "syscalls", label: "System calls" },
+  { key: "threads", label: "Threads" },
 ];
 
 export default function Explorer() {
@@ -34,6 +36,7 @@ export default function Explorer() {
           {tab === "overview" && <ProcessDetail key={selected} pid={selected} />}
           {tab === "memory" && <MemoryTab key={selected} pid={selected} />}
           {tab === "syscalls" && <SyscallTab key={selected} pid={selected} />}
+          {tab === "threads" && <ConcurrencyTab key={selected} pid={selected} />}
         </div>
       ) : (
         <p>select a process</p>

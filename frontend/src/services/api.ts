@@ -209,3 +209,119 @@ export async function getTraceFiles(id: number): Promise<TraceFile[]> {
   const res = await axios.get(`http://${HOST}/api/syscalls/${id}/files`);
   return res.data;
 }
+
+export interface ThreadRow {
+  tid: number;
+  name: string;
+  is_main: boolean;
+  state: string;
+  state_label: string;
+  wait_kind: string;
+  wchan: string;
+  cpu_percent: number;
+  ticks: number;
+  blocked_for: number;
+}
+
+export interface BlockedReport {
+  status: string;
+  threshold_s: number;
+  threads: { tid: number; name: string; is_main: boolean; blocked_for: number; wchan: string }[];
+  note: string;
+}
+
+export interface ThreadsNow {
+  pid: number;
+  running: boolean;
+  error: string | null;
+  ts: number | null;
+  count: number;
+  threads: ThreadRow[];
+  blocked: BlockedReport | null;
+}
+
+export interface GraphNode {
+  id: string;
+  kind: string;
+  label: string;
+}
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+  kind: string;
+  in_cycle: boolean;
+}
+
+export interface DeadlockResult {
+  status: string;
+  ownership_available: boolean;
+  cycles: (string | number)[][];
+  graph: { nodes: GraphNode[]; edges: GraphEdge[] };
+  evidence: string[];
+  note: string;
+}
+
+export interface HistSnap {
+  ts: number;
+  threads: { tid: number; state: string; wait_kind: string; cpu_percent: number; blocked_for: number }[];
+}
+
+export interface CompareResult {
+  before_ts: number;
+  after_ts: number;
+  before: ThreadRow[];
+  after: ThreadRow[];
+  changes: { tid: number; before: string; after: string }[];
+  already_blocked: boolean;
+}
+
+export interface StackThread {
+  num: number;
+  tid: number | null;
+  frames: string[];
+}
+
+export interface StacksResult {
+  supported: boolean;
+  reason: string | null;
+  threads: StackThread[];
+}
+
+export async function startThreadWatch(pid: number, lockLog?: string): Promise<number> {
+  const res = await axios.post(`http://${HOST}/api/threads/start`, null, {
+    params: { pid, lock_log: lockLog || undefined },
+  });
+  return res.data.id;
+}
+
+export async function stopThreadWatch(id: number): Promise<void> {
+  await axios.post(`http://${HOST}/api/threads/${id}/stop`);
+}
+
+export async function getThreads(id: number): Promise<ThreadsNow> {
+  const res = await axios.get(`http://${HOST}/api/threads/${id}/threads`);
+  return res.data;
+}
+
+export async function getThreadHistory(id: number, since: number): Promise<HistSnap[]> {
+  const res = await axios.get(`http://${HOST}/api/threads/${id}/history`, {
+    params: { since },
+  });
+  return res.data;
+}
+
+export async function getDeadlock(id: number): Promise<DeadlockResult> {
+  const res = await axios.get(`http://${HOST}/api/threads/${id}/deadlock`);
+  return res.data;
+}
+
+export async function getCompare(id: number): Promise<CompareResult> {
+  const res = await axios.get(`http://${HOST}/api/threads/${id}/compare`);
+  return res.data;
+}
+
+export async function getStacks(pid: number): Promise<StacksResult> {
+  const res = await axios.post(`http://${HOST}/api/processes/${pid}/stacks`);
+  return res.data;
+}

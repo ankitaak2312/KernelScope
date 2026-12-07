@@ -3,9 +3,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import memory, processes, syscalls
+from app.api import memory, processes, syscalls, threads
 from app.database.db import init_db
-from app.services import registry, syscall_session
+from app.services import registry, syscall_session, thread_watch
 
 
 @asynccontextmanager
@@ -14,6 +14,7 @@ async def lifespan(app):
     yield
     registry.stop_all()
     syscall_session.stop_all()
+    thread_watch.stop_all()
 
 
 app = FastAPI(title="KernelScope", version="0.1.0", lifespan=lifespan)
@@ -29,6 +30,7 @@ app.add_middleware(
 app.include_router(processes.router)
 app.include_router(memory.router)
 app.include_router(syscalls.router)
+app.include_router(threads.router)
 
 
 @app.get("/api/health")

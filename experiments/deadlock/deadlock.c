@@ -27,11 +27,14 @@ void *t2(void *arg) {
     return NULL;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
     pthread_t x, y;
     lock_log_init();
     printf("deadlock pid %d\n", getpid());
     fflush(stdout);
+    if (argc > 1) {
+        sleep(atoi(argv[1]));  // lets you start watching before it deadlocks
+    }
     pthread_create(&x, NULL, t1, NULL);
     pthread_create(&y, NULL, t2, NULL);
     pthread_join(x, NULL);
