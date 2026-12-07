@@ -1,0 +1,20 @@
+[New LWP 316570]
+[New LWP 316571]
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+
+Thread 3 (Thread 0x7f1d2a7fe6c0 (LWP 316571) "deadlock"):
+#0  futex_wait (private=0, expected=2, futex_word=0x5586c7a2a0a0 <a>) at ../sysdeps/nptl/futex-internal.h:146
+#1  __GI___lll_lock_wait (futex=futex@entry=0x5586c7a2a0a0 <a>, private=0) at ./nptl/lowlevellock.c:49
+#2  0x00007f1d2aa9f8a3 in lll_mutex_lock_optimized (mutex=0x5586c7a2a0a0 <a>) at ./nptl/pthread_mutex_lock.c:48
+#3  ___pthread_mutex_lock (mutex=0x5586c7a2a0a0 <a>) at ./nptl/pthread_mutex_lock.c:93
+#4  0x00005586c7a27312 in t2 (arg=0x0) at deadlock.c:31
+
+Thread 2 (Thread 0x7f1d2affe6c0 (LWP 316570) "deadlock"):
+#0  futex_wait (private=0, expected=2, futex_word=0x5586c7a2a0e0 <b>) at ../sysdeps/nptl/futex-internal.h:146
+#1  0x00005586c7a27285 in t1 (arg=0x0) at deadlock.c:19
+
+Thread 1 (Thread 0x7f1d2ab4a740 (LWP 316569) "deadlock"):
+#0  0x00007f1d2aa9a5c4 in __futex_abstimed_wait_common64 () from /lib/x86_64-linux-gnu/libc.so.6
+#1  0x00005586c7a27456 in main () at deadlock.c:47
+[Inferior 1 (process 316569) detached]

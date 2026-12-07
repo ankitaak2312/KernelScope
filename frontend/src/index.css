@@ -100,3 +100,33 @@ h3 {
   margin: 1rem 0 0.5rem;
   font-size: 1rem;
 }
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-weight: 600;
+  border: 1px solid #8884;
+}
+.badge.none {
+  background: #2a9d4b22;
+  border-color: #2a9d4b;
+}
+.badge.suspected {
+  background: #e0a31e33;
+  border-color: #e0a31e;
+}
+.badge.confirmed {
+  background: #d332;
+  border-color: #d33;
+}
+.note {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+pre.stack {
+  font-size: 0.75rem;
+  overflow: auto;
+  margin: 4px 0 12px;
+  padding: 6px;
+  background: #8881;
+}
