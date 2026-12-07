@@ -1,4 +1,6 @@
 from app.analyzers import anomalies as an
+from app.analyzers.correlation import correlate
+from app.analyzers.severity import apply_severity
 from app.database.db import Investigation, Session
 from app.models.finding import Finding
 from app.services.history import load_series
@@ -103,5 +105,12 @@ def analyze_investigation(inv_id):
         + failure_findings(series) + deadlock_findings(series)
     )
     findings.sort(key=lambda f: f.start_ts)
+    correlations = correlate(findings, series)
+    for c in correlations:
+        f = findings[c["finding_index"]]
+        f.rule, f.explanation = c["rule"], c["text"]
+        f.evidence = {**f.evidence, "correlation": c["evidence"]}
+    apply_severity(findings, info["last_sample_at"])
     notes = [d["text"] for _, d in series.get("note", [])]
-    return {"run": info, "findings": findings, "notes": notes}
+    return {"run": info, "findings": findings, "notes": notes,
+            "correlations": correlations, "series": series}

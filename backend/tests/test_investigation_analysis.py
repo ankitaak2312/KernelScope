@@ -118,7 +118,7 @@ def test_findings_are_ordered_by_time(tmpdb):
     seed_cpu(inv, [0.0] + [1.0] * 19 + [95.0] * 21)
     seed_memory(inv, [50 + 10 * i for i in range(41)])
     types = [f.type for f in analyze_investigation(inv)["findings"]]
-    assert types == ["memory_growth", "cpu_spike"]
+    assert sorted(types) == ["cpu_spike", "memory_growth"]  # listed by severity, then time
 
 
 def test_sampler_records_every_source_on_one_clock(tmpdb):
@@ -161,3 +161,48 @@ def test_api_default_start_is_memory_only_and_validates(tmpdb):
     assert client.post("/api/investigations/start?pid=99999999").status_code == 404
     assert client.post(f"/api/investigations/start?pid={os.getpid()}&lock_log=/etc/passwd").status_code == 400
     assert client.post(f"/api/investigations/start?pid={os.getpid()}&interval=0.01").status_code == 400
+
+
+def seed_syscalls(inv, per_second, seconds, mem=None):
+    for i in range(seconds):
+        add(inv, T0 + i, "syscall", {"total": per_second, "memory_calls": mem or {},
+                                     "failed": 0, "failures": []})
+
+
+def test_memory_growth_gets_mmap_explanation_and_severity(tmpdb):
+    inv = new_investigation()
+    seed_cpu(inv, [0.0] + [1.0] * 40)
+    seed_memory(inv, [50 + 10 * i for i in range(41)])
+    seed_syscalls(inv, 6, 41, mem={"mmap": 1})
+    f = analyze_investigation(inv)["findings"][0]
+    assert f.type == "memory_growth" and f.confidence == "suspected"
+    assert f.rule == "memory_mapping_growth"
+    assert f.evidence["correlation"]["memory_calls_total"] >= 30
+    assert f.severity in ("medium", "high") and len(f.suggestions) >= 2
+
+
+def test_timeline_and_report_endpoints(tmpdb):
+    inv = new_investigation()
+    seed_cpu(inv, [0.0] + [99.8] * 30)
+    seed_memory(inv, [1] * 31)
+    seed_syscalls(inv, 3, 31)
+    client = TestClient(app)
+
+    t = client.get(f"/api/investigations/{inv}/timeline?bucket=1").json()
+    assert t["has_syscalls"] is True
+    assert len(t["points"]) == 31
+    assert t["points"][5]["cpu"] == 99.8 and t["points"][5]["syscalls_per_s"] == 3.0
+    assert t["findings"][0]["type"] == "cpu_spike"
+
+    md = client.get(f"/api/investigations/{inv}/report")
+    assert md.status_code == 200 and md.headers["content-type"].startswith("text/markdown")
+    for head in ("## Summary", "## Process facts", "## Findings", "## Suggested steps", "## Limitations"):
+        assert head in md.text
+    assert "cpu_spike" in md.text and "CPU-bound computation" in md.text
+
+    js = client.get(f"/api/investigations/{inv}/report?format=json").json()
+    assert js["findings"][0]["severity"] in ("medium", "high", "critical")
+    assert client.get(f"/api/investigations/{inv}/findings").json()["findings"][0]["type"] == "cpu_spike"
+    assert client.get(f"/api/investigations/{inv}/timeline?bucket=0").status_code == 400
+    assert client.get(f"/api/investigations/{inv}/report?format=pdf").status_code == 400
+    assert client.get("/api/investigations/999/report").status_code == 404

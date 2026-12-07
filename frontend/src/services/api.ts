@@ -111,7 +111,7 @@ export async function getHistory(id: number, since: number): Promise<HistPoint[]
 }
 
 export async function getFindings(id: number): Promise<{ findings: Finding[] }> {
-  const res = await axios.get(`http://${HOST}/api/investigations/${id}/findings`);
+  const res = await axios.get(`http://${HOST}/api/investigations/${id}/memory/findings`);
   return res.data;
 }
 export function errorText(e: unknown): string {
