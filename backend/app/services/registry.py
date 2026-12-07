@@ -1,9 +1,9 @@
-from app.services.sampler import Sampler
+from app.services.sampler import DEFAULT_INTERVAL, Sampler
 
 active = {}
 
 
-def start(pid, interval=1.0, collectors=None):
+def start(pid, interval=DEFAULT_INTERVAL, collectors=None):
     s = Sampler(pid, interval, collectors)
     inv_id = s.start()
     active[inv_id] = s

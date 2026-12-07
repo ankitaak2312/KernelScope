@@ -57,3 +57,24 @@ def test_read_self():
     assert d["vm_rss"] > 0
     assert d["map_count"] > 0
     assert "heap" in d["by_kind"] or "anonymous" in d["by_kind"]
+
+def test_zombie_counts_as_exited(monkeypatch):
+    import pytest
+    from app.collectors import memory
+    from app.collectors.process import ProcessNotFound
+
+    zombie = "Name:\tdeadlock_free\nState:\tZ (zombie)\nTgid:\t42\nThreads:\t1\n"
+    monkeypatch.setattr(memory, "read_text", lambda pid, name: zombie)
+    assert memory.is_zombie(zombie)
+    with pytest.raises(ProcessNotFound):
+        MemoryCollector().read(42)
+
+
+def test_kernel_thread_has_zero_memory_not_missing_keys(monkeypatch):
+    from app.collectors import memory
+
+    kthread = "Name:\tkthreadd\nState:\tS (sleeping)\nTgid:\t2\nThreads:\t1\n"
+    files = {"status": kthread, "maps": ""}
+    monkeypatch.setattr(memory, "read_text", lambda pid, name: files[name])
+    d = MemoryCollector().read(2)
+    assert d["vm_rss"] == 0 and d["vm_size"] == 0 and d["map_count"] == 0

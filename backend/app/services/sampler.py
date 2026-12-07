@@ -6,9 +6,14 @@ from app.collectors.process import AccessDenied, ProcessCollector, ProcessNotFou
 from app.database.db import Investigation, SampleRow, Session, init_db
 from app.services.clock import now
 
+# Chosen from the measurements in docs/overhead.md: sampling costs under 1 % CPU
+# at any tested interval, so the interval is set by detection speed and by the
+# detector thresholds, which were tuned at 1 s (docs/thresholds.md).
+DEFAULT_INTERVAL = 1.0
+
 
 class Sampler:
-    def __init__(self, pid, interval=1.0, collectors=None):
+    def __init__(self, pid, interval=DEFAULT_INTERVAL, collectors=None):
         self.pid = pid
         self.interval = interval
         self.collectors = collectors or [ProcessCollector(), MemoryCollector()]

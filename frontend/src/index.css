@@ -130,3 +130,120 @@ pre.stack {
   padding: 6px;
   background: #8881;
 }
+/* investigation dashboard */
+.layout.wide {
+  grid-template-columns: 1fr 2fr;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+.controls input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+}
+.controls select {
+  padding: 3px 6px;
+}
+.report-buttons {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: auto;
+  align-items: center;
+}
+.report-buttons button {
+  padding: 6px 14px;
+  cursor: pointer;
+  border: 1px solid #8884;
+  background: none;
+  color: inherit;
+}
+.report-buttons button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.warn {
+  padding: 6px 10px;
+  border-left: 4px solid #e0a31e;
+  background: #e0a31e22;
+  font-size: 0.85rem;
+}
+ul.findings {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+li.finding {
+  border: 1px solid #8884;
+  border-left: 5px solid #888;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+li.finding p {
+  margin: 6px 0;
+}
+li.finding.sev-critical { border-left-color: #b3001b; }
+li.finding.sev-high { border-left-color: #d33; }
+li.finding.sev-medium { border-left-color: #e0a31e; }
+li.finding.sev-low { border-left-color: #4a90e2; }
+.finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.sev {
+  padding: 1px 8px;
+  border-radius: 3px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #fff;
+  background: #888;
+}
+.sev.critical { background: #b3001b; }
+.sev.high { background: #d33; }
+.sev.medium { background: #c78a0c; }
+.sev.low { background: #4a90e2; }
+.conf {
+  padding: 1px 8px;
+  border-radius: 3px;
+  font-size: 0.75rem;
+  border: 1px solid currentColor;
+}
+.conf.suspected {
+  border-style: dashed;
+}
+.explain {
+  font-style: italic;
+}
+ul.ev-lines,
+ul.steps {
+  margin: 4px 0;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+}
+.steps-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+table.evidence {
+  width: auto;
+  font-size: 0.8rem;
+  margin: 4px 0 8px;
+}
+table.evidence tr {
+  cursor: default;
+}
+table.evidence td:first-child {
+  opacity: 0.7;
+  padding-right: 16px;
+}
+details summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+}

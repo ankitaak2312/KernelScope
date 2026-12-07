@@ -4,13 +4,15 @@ import ProcessDetail from "../components/ProcessDetail";
 import MemoryTab from "./MemoryTab";
 import SyscallTab from "./SyscallTab";
 import ConcurrencyTab from "./ConcurrencyTab";
+import Investigation from "./Investigation";
 
-type Tab = "overview" | "memory" | "syscalls" | "threads";
+type Tab = "overview" | "memory" | "syscalls" | "threads" | "investigation";
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: "Overview" },
   { key: "memory", label: "Memory" },
   { key: "syscalls", label: "System calls" },
   { key: "threads", label: "Threads" },
+  { key: "investigation", label: "Investigation" },
 ];
 
 export default function Explorer() {
@@ -18,7 +20,8 @@ export default function Explorer() {
   const [tab, setTab] = useState<Tab>("overview");
 
   return (
-    <div className="layout">
+    // the investigation dashboard needs room, so the process list gets narrower
+    <div className={selected && tab === "investigation" ? "layout wide" : "layout"}>
       <ProcessTable selected={selected} onSelect={setSelected} />
       {selected ? (
         <div>
@@ -37,6 +40,7 @@ export default function Explorer() {
           {tab === "memory" && <MemoryTab key={selected} pid={selected} />}
           {tab === "syscalls" && <SyscallTab key={selected} pid={selected} />}
           {tab === "threads" && <ConcurrencyTab key={selected} pid={selected} />}
+          {tab === "investigation" && <Investigation key={selected} pid={selected} />}
         </div>
       ) : (
         <p>select a process</p>

@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 
 from app.collectors.process import AccessDenied, ProcessNotFound
 from app.services import stacks, thread_watch as tw
+from app.services.sampler import DEFAULT_INTERVAL
 
 router = APIRouter()
 
@@ -16,7 +17,7 @@ def find(wid):
 
 
 @router.post("/api/threads/start")
-def start(pid: int, interval: float = 1.0, lock_log: str | None = None):
+def start(pid: int, interval: float = DEFAULT_INTERVAL, lock_log: str | None = None):
     if not 0.2 <= interval <= 10:
         raise HTTPException(400, "interval must be between 0.2 and 10 seconds")
     if lock_log is not None:

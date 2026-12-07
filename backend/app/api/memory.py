@@ -10,6 +10,7 @@ from app.services import registry
 from app.services.investigation import build_collectors
 from app.services.clock import now
 from app.services.history import memory_history, memory_points
+from app.services.sampler import DEFAULT_INTERVAL
 
 router = APIRouter()
 mem = MemoryCollector()
@@ -63,7 +64,7 @@ def start_investigation(
     full: bool = False,
     syscalls: bool = False,
     lock_log: str | None = None,
-    interval: float = 1.0,
+    interval: float = DEFAULT_INTERVAL,
 ):
     if not 0.2 <= interval <= 10:
         raise HTTPException(400, "interval must be between 0.2 and 10 seconds")
