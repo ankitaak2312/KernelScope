@@ -117,8 +117,8 @@ export default function ConcurrencyTab({ pid }: { pid: number }) {
         onChange={(e) => setLockLog(e.target.value)}
         disabled={running}
       />
-      <div className="tabs">
-        <button onClick={start} disabled={running}>
+      <div className="actions">
+        <button className="primary" onClick={start} disabled={running}>
           Start watching
         </button>
         <button onClick={stop} disabled={!running}>
@@ -148,7 +148,11 @@ export default function ConcurrencyTab({ pid }: { pid: number }) {
           {deadlock.graph.nodes.length === 0 ? (
             <p>No lock activity recorded, so there is no graph.</p>
           ) : (
-            <WaitForGraph nodes={deadlock.graph.nodes} edges={deadlock.graph.edges} />
+            <WaitForGraph
+              nodes={deadlock.graph.nodes}
+              edges={deadlock.graph.edges}
+              confirmed={deadlock.status === "confirmed"}
+            />
           )}
           <h3>Before and after blocking</h3>
           {cmp && <BeforeAfter data={cmp} />}

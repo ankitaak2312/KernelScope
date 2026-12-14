@@ -10,7 +10,7 @@ export default function FailuresTable({ failures, repeated }: Props) {
   return (
     <div>
       {flagged.length > 0 && (
-        <div className="banner suspicious">
+        <div className="banner">
           <strong>Repeated failing calls</strong>
           {flagged.slice(0, 5).map((r) => (
             <p key={`${r.name}-${r.errno}-${r.target}`}>
@@ -26,7 +26,7 @@ export default function FailuresTable({ failures, repeated }: Props) {
               <th>Syscall</th>
               <th>Error</th>
               <th>Target</th>
-              <th>Count</th>
+              <th className="num">Count</th>
               <th>Note</th>
             </tr>
           </thead>
@@ -36,7 +36,7 @@ export default function FailuresTable({ failures, repeated }: Props) {
                 <td>{f.name}</td>
                 <td>{f.errno}</td>
                 <td>{f.target || "-"}</td>
-                <td>{f.count}</td>
+                <td className="num">{f.count}</td>
                 <td>{f.benign ? "routine" : ""}</td>
               </tr>
             ))}

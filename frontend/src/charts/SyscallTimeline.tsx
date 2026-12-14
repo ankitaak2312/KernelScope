@@ -1,41 +1,33 @@
-import { useEffect, useRef } from "react";
-import * as echarts from "echarts";
+import Chart from "./Chart";
+import { axis, legend, tooltip } from "./theme";
 import type { TimelineRow } from "../services/api";
 
 const CATEGORIES = ["file_io", "network", "process", "memory", "ipc_sync", "other"];
 
 export default function SyscallTimeline({ rows }: { rows: TimelineRow[] }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const chart = useRef<echarts.ECharts | null>(null);
-
-  useEffect(() => {
-    if (!ref.current) return;
-    chart.current = echarts.init(ref.current);
-    const onResize = () => chart.current?.resize();
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("resize", onResize);
-      chart.current?.dispose();
-    };
-  }, []);
-
-  useEffect(() => {
-    chart.current?.setOption({
-      tooltip: { trigger: "axis" },
-      legend: { data: CATEGORIES },
-      xAxis: {
-        type: "category",
-        data: rows.map((r) => new Date(r.t * 1000).toLocaleTimeString()),
-      },
-      yAxis: { type: "value", name: "calls per second" },
-      series: CATEGORIES.map((cat) => ({
-        name: cat,
-        type: "bar",
-        stack: "calls",
-        data: rows.map((r) => r[cat] ?? 0),
-      })),
-    });
-  }, [rows]);
-
-  return <div ref={ref} style={{ width: "100%", height: 260 }} />;
+  return (
+    <Chart
+      height={260}
+      label="System calls per second by category"
+      deps={[rows]}
+      build={(t) => ({
+        tooltip: tooltip(t),
+        legend: legend(t, CATEGORIES, { top: 0 }),
+        grid: { left: 56, right: 16, top: 40, bottom: 28 },
+        xAxis: {
+          type: "category",
+          data: rows.map((r) => new Date(r.t * 1000).toLocaleTimeString()),
+          ...axis(t),
+        },
+        yAxis: { type: "value", name: "calls per second", ...axis(t) },
+        series: CATEGORIES.map((cat, i) => ({
+          name: cat,
+          type: "bar",
+          stack: "calls",
+          data: rows.map((r) => r[cat] ?? 0),
+          itemStyle: { color: t.cat[i] },
+        })),
+      })}
+    />
+  );
 }

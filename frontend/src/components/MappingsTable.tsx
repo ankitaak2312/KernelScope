@@ -10,7 +10,7 @@ export default function MappingsTable({ maps }: { maps: Mapping[] }) {
           <tr>
             <th>Kind</th>
             <th>Perms</th>
-            <th>Size</th>
+            <th className="num">Size</th>
             <th>Address</th>
             <th>Path</th>
           </tr>
@@ -20,7 +20,7 @@ export default function MappingsTable({ maps }: { maps: Mapping[] }) {
             <tr key={m.start}>
               <td>{m.kind}</td>
               <td>{m.perms}</td>
-              <td>{formatBytes(m.size)}</td>
+              <td className="num">{formatBytes(m.size)}</td>
               <td>{m.start.toString(16)}</td>
               <td>{m.path || "-"}</td>
             </tr>

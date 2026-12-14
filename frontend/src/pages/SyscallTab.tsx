@@ -92,8 +92,8 @@ export default function SyscallTab({ pid }: { pid: number }) {
       <p>
         Tracing slows the process, so a trace runs for {TRACE_SECONDS} seconds at most.
       </p>
-      <div className="tabs">
-        <button onClick={start} disabled={running}>
+      <div className="actions">
+        <button className="primary" onClick={start} disabled={running}>
           Start trace
         </button>
         <button onClick={stop} disabled={!running}>
