@@ -1,35 +1,27 @@
-import { useEffect, useRef } from "react";
-import * as echarts from "echarts";
+import Chart from "./Chart";
+import { axis, tooltip } from "./theme";
 
 export default function MappingBreakdown({ byKind }: { byKind: Record<string, number> }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const chart = useRef<echarts.ECharts | null>(null);
-
-  useEffect(() => {
-    if (!ref.current) return;
-    chart.current = echarts.init(ref.current);
-    const onResize = () => chart.current?.resize();
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("resize", onResize);
-      chart.current?.dispose();
-    };
-  }, []);
-
-  useEffect(() => {
-    const kinds = Object.keys(byKind);
-    chart.current?.setOption({
-      tooltip: { trigger: "axis" },
-      xAxis: { type: "category", data: kinds },
-      yAxis: { type: "value", name: "MB" },
-      series: [
-        {
-          type: "bar",
-          data: kinds.map((k) => Math.round((byKind[k] / 1048576) * 100) / 100),
-        },
-      ],
-    });
-  }, [byKind]);
-
-  return <div ref={ref} style={{ width: "100%", height: 220 }} />;
+  const kinds = Object.keys(byKind);
+  return (
+    <Chart
+      height={220}
+      label="Memory mapped by kind, in megabytes"
+      deps={[byKind]}
+      build={(t) => ({
+        tooltip: tooltip(t),
+        grid: { left: 56, right: 16, top: 16, bottom: 28 },
+        xAxis: { type: "category", data: kinds, ...axis(t) },
+        yAxis: { type: "value", name: "MB", ...axis(t) },
+        series: [
+          {
+            type: "bar",
+            data: kinds.map((k) => Math.round((byKind[k] / 1048576) * 100) / 100),
+            itemStyle: { color: t.accent },
+            barMaxWidth: 46,
+          },
+        ],
+      })}
+    />
+  );
 }

@@ -37,14 +37,14 @@ export default function ReportButton({ id }: { id: number | null }) {
   };
 
   return (
-    <span className="report-buttons">
+    <>
       <button onClick={() => download("markdown")} disabled={id === null || busy}>
-        Download report (.md)
+        Download report
       </button>
-      <button onClick={() => download("json")} disabled={id === null || busy}>
+      <button onClick={() => download("json")} disabled={id === null || busy} title="Report as JSON">
         JSON
       </button>
-      {error && <span className="error"> {error}</span>}
-    </span>
+      {error && <span className="error small"> {error}</span>}
+    </>
   );
 }

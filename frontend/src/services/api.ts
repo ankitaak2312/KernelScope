@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const HOST = "localhost:8000";
+export const HOST = "localhost:8000";
 
 export interface Proc {
   pid: number;

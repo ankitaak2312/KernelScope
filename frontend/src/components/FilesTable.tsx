@@ -7,16 +7,16 @@ export default function FilesTable({ files }: { files: TraceFile[] }) {
         <thead>
           <tr>
             <th>Path</th>
-            <th>Opened</th>
-            <th>Failed</th>
+            <th className="num">Opened</th>
+            <th className="num">Failed</th>
           </tr>
         </thead>
         <tbody>
           {files.map((f) => (
             <tr key={f.path}>
               <td>{f.path}</td>
-              <td>{f.ok}</td>
-              <td>{f.failed}</td>
+              <td className="num">{f.ok}</td>
+              <td className="num">{f.failed}</td>
             </tr>
           ))}
         </tbody>

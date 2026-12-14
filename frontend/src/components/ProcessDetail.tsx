@@ -27,22 +27,15 @@ export default function ProcessDetail({ pid }: { pid: number }) {
   }, [pid]);
 
   if (error) return <p className="error">{error}</p>;
-  if (!info) return <p>connecting...</p>;
+  if (!info) return <p className="dim">Connecting to the live feed...</p>;
 
   return (
-    <div>
-      <h2>
-        {info.name} ({info.pid})
-      </h2>
-      <dl>
-        <dt>PPID</dt><dd>{info.ppid}</dd>
-        <dt>Owner</dt><dd>{info.owner}</dd>
-        <dt>State</dt><dd>{info.state_label}</dd>
+    <div className="grid2">
+      <dl className="kv">
+        <dt>Parent PID</dt><dd>{info.ppid}</dd>
+        <dt>Resident memory</dt><dd>{formatBytes(info.rss)} ({info.mem_percent}% of RAM)</dd>
+        <dt>Virtual memory</dt><dd>{formatBytes(info.vsz)}</dd>
         <dt>Threads</dt><dd>{info.threads}</dd>
-        <dt>CPU</dt><dd>{info.cpu_percent} %</dd>
-        <dt>RSS</dt><dd>{formatBytes(info.rss)}</dd>
-        <dt>VSZ</dt><dd>{formatBytes(info.vsz)}</dd>
-        <dt>Memory</dt><dd>{info.mem_percent} %</dd>
         <dt>Command</dt><dd>{info.cmdline || "-"}</dd>
       </dl>
       <CpuMemChart points={points} />

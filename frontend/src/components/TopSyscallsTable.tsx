@@ -8,10 +8,10 @@ export default function TopSyscallsTable({ rows }: { rows: SyscallRow[] }) {
           <tr>
             <th>Syscall</th>
             <th>Category</th>
-            <th>Calls</th>
-            <th>Mean (us)</th>
-            <th>Total (ms)</th>
-            <th>Failed</th>
+            <th className="num">Calls</th>
+            <th className="num">Mean (us)</th>
+            <th className="num">Total (ms)</th>
+            <th className="num">Failed</th>
           </tr>
         </thead>
         <tbody>
@@ -19,10 +19,10 @@ export default function TopSyscallsTable({ rows }: { rows: SyscallRow[] }) {
             <tr key={r.name}>
               <td>{r.name}</td>
               <td>{r.category}</td>
-              <td>{r.count}</td>
-              <td>{(r.mean_time * 1e6).toFixed(0)}</td>
-              <td>{(r.total_time * 1e3).toFixed(1)}</td>
-              <td>{r.failures}</td>
+              <td className="num">{r.count}</td>
+              <td className="num">{(r.mean_time * 1e6).toFixed(0)}</td>
+              <td className="num">{(r.total_time * 1e3).toFixed(1)}</td>
+              <td className="num">{r.failures}</td>
             </tr>
           ))}
         </tbody>

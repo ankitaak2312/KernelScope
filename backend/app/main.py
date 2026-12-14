@@ -1,3 +1,5 @@
+import os
+import pwd
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -6,6 +8,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import investigations, memory, processes, syscalls, threads
 from app.database.db import init_db
 from app.services import registry, syscall_session, thread_watch
+
+
+def _current_user():
+    try:
+        return pwd.getpwuid(os.getuid()).pw_name
+    except KeyError:
+        return str(os.getuid())
 
 
 @asynccontextmanager
@@ -36,4 +45,5 @@ app.include_router(investigations.router)
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "service": "kernelscope"}
+    # the frontend uses "user" to offer a "mine" filter on the process list
+    return {"status": "ok", "service": "kernelscope", "user": _current_user()}

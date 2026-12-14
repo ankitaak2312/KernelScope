@@ -68,7 +68,7 @@ export default function MemoryTab({ pid }: { pid: number }) {
   return (
     <div>
       <FindingBanner finding={finding} />
-      <dl>
+      <dl className="kv">
         <dt>RSS</dt><dd>{formatBytes(now.vm_rss)}</dd>
         <dt>VSZ</dt><dd>{formatBytes(now.vm_size)}</dd>
         <dt>Anon</dt><dd>{formatBytes(now.rss_anon)}</dd>

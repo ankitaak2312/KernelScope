@@ -36,6 +36,7 @@ export default function Investigation({ pid }: { pid: number }) {
   const [timeline, setTimeline] = useState<InvTimeline | null>(null);
   const [error, setError] = useState("");
   const [starting, setStarting] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const idRef = useRef<number | null>(null);
 
   // poll while the investigation runs, then once more to get the final state
@@ -75,6 +76,7 @@ export default function Investigation({ pid }: { pid: number }) {
     setAnalysis(null);
     setTimeline(null);
     setStarting(true);
+    setOptionsOpen(false);
     if (idRef.current !== null) stopInvestigation(idRef.current).catch(() => {});
     try {
       const newId = await startFullInvestigation(pid, {
@@ -103,80 +105,124 @@ export default function Investigation({ pid }: { pid: number }) {
 
   return (
     <div>
-      <p className="note">
-        Samples process, memory and threads together on one clock. Findings come from
-        fixed rules, not AI. Confirmed means a measured fact; suspected means a pattern
-        that needs follow-up.
-      </p>
-      <div className="controls">
-        <label>
-          <input
-            type="checkbox"
-            checked={syscalls}
-            disabled={running}
-            onChange={(e) => setSyscalls(e.target.checked)}
-          />{" "}
-          Trace system calls (strace: slows syscall-heavy programs, needs ptrace permission)
-        </label>
-        <label>
-          Sampling interval{" "}
-          <select
-            value={interval ?? ""}
-            disabled={running}
-            onChange={(e) => setIntervalChoice(e.target.value ? Number(e.target.value) : null)}
-          >
-            {INTERVALS.map((o) => (
-              <option key={o.label} value={o.value ?? ""}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="runbar">
+        <div className="runstate">
+          {run ? (
+            <>
+              <span className={`live ${run.running ? "on" : ""}`} aria-hidden="true" />
+              <strong>{run.running ? "Recording" : "Finished"}</strong>
+              <span className="dim">
+                {run.duration_s} s, {run.samples.process ?? 0} samples
+              </span>
+            </>
+          ) : (
+            <span className="dim">{id !== null ? "Starting..." : "Not started"}</span>
+          )}
+        </div>
+        <div className="actions">
+          <button className="primary" onClick={start} disabled={running || starting}>
+            Start investigation
+          </button>
+          <button onClick={stop} disabled={!running}>
+            Stop
+          </button>
+          <ReportButton id={id} />
+        </div>
       </div>
-      <input
-        placeholder="lock log path under /tmp (optional, needed to confirm a deadlock)"
-        value={lockLog}
-        disabled={running}
-        onChange={(e) => setLockLog(e.target.value)}
-      />
-      <div className="tabs">
-        <button onClick={start} disabled={running || starting}>
-          Start investigation
-        </button>
-        <button onClick={stop} disabled={!running}>
-          Stop
-        </button>
-        <ReportButton id={id} />
-      </div>
-      {error && <p className="error">{error}</p>}
 
-      {run && (
-        <p>
-          Investigation #{run.id} on pid {run.pid}: {run.running ? "recording" : "finished"},{" "}
-          {run.duration_s} s.{" "}
-          <span className="note">
-            Samples: {Object.entries(run.samples).map(([k, v]) => `${k} ${v}`).join(", ") || "none yet"}
-          </span>
-        </p>
-      )}
+      <details
+        className="options"
+        open={optionsOpen}
+        onToggle={(e) => setOptionsOpen(e.currentTarget.open)}
+      >
+        <summary>Options</summary>
+        <div className="controls">
+          <label>
+            <input
+              type="checkbox"
+              checked={syscalls}
+              disabled={running}
+              onChange={(e) => setSyscalls(e.target.checked)}
+            />
+            Trace system calls (strace slows syscall-heavy programs and needs ptrace permission)
+          </label>
+          <label>
+            Sampling interval
+            <select
+              value={interval ?? ""}
+              disabled={running}
+              onChange={(e) => setIntervalChoice(e.target.value ? Number(e.target.value) : null)}
+            >
+              {INTERVALS.map((o) => (
+                <option key={o.label} value={o.value ?? ""}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="stack-label">
+            Lock log, needed to confirm a deadlock instead of only suspecting it
+            <input
+              placeholder="path under /tmp, for example /tmp/locks.log"
+              value={lockLog}
+              disabled={running}
+              onChange={(e) => setLockLog(e.target.value)}
+            />
+          </label>
+        </div>
+      </details>
+
+      {error && <p className="error">{error}</p>}
       {analysis?.notes.map((n) => (
         <p key={n} className="warn">
           {n}
         </p>
       ))}
 
-      {timeline && timeline.points.length > 0 && (
-        <>
-          <h3>Timeline</h3>
-          <CombinedTimeline data={timeline} />
-        </>
+      {!analysis && id === null && (
+        <div className="empty" style={{ paddingTop: 28 }}>
+          <h3>Record this process</h3>
+          <p>
+            An investigation samples CPU, memory and threads once a second, and system calls
+            if you turn tracing on. Fixed rules, not AI, turn the samples into findings.
+            It takes about ten seconds to say anything and a minute or two to be convincing.
+          </p>
+          <p>
+            Confirmed means measured or proven from more than one source. Suspected means a
+            pattern that needs follow-up, such as memory that keeps growing but may be a cache.
+          </p>
+        </div>
       )}
+
       {analysis && run && (
         <>
-          <h3>
-            Findings{analysis.findings.length > 0 && <span className="note"> ({counts(analysis)})</span>}
-          </h3>
+          <div className="section-head">
+            <h3>
+              Findings
+              {analysis.findings.length > 0 && <span className="dim"> {counts(analysis)}</span>}
+            </h3>
+            <div className="legend" aria-label="How to read confidence">
+              <span><span className="key" />Confirmed: measured or proven</span>
+              <span><span className="key dashed" />Suspected: needs follow-up</span>
+            </div>
+          </div>
           <FindingsList findings={analysis.findings} t0={run.started_at} running={run.running} />
+        </>
+      )}
+
+      {timeline && timeline.points.length > 0 && (
+        <>
+          <div className="section-head">
+            <h3>Timeline</h3>
+            <span className="small">Shaded bands mark findings. A dashed outline means suspected.</span>
+          </div>
+          <CombinedTimeline data={timeline} />
+          {!timeline.has_syscalls && (
+            <p className="small">
+              System calls were not traced in this run. Turn on tracing under Options to see
+              them here.
+            </p>
+          )}
         </>
       )}
     </div>
